@@ -13,7 +13,7 @@ The project is shipped in three independent phases:
 | Phase | Layer | Status |
 |------|-------|--------|
 | **1. Matching engine** | quant dev / SDE | ✅ **shipped** (this repo) |
-| 2. Order-flow features + ML | quant researcher | 🚧 planned |
+| 2. Order-flow features + ML | quant researcher | 🚧 in progress — pipeline built, honest metrics pending a clean run |
 | 3. Market-making strategy + dashboard | quant trader | 🚧 planned |
 
 ---
