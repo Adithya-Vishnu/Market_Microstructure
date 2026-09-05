@@ -35,3 +35,7 @@ Thumbs.db
 
 # Claude Code machine-local settings
 .claude/settings.local.json
+
+# Secrets + personal portfolio (never commit)
+.env
+data/portfolio.json

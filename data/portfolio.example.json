@@ -1,0 +1,7 @@
+{
+  "_comment": "Copy to data/portfolio.json and edit. Used in PAPER mode (no Groww credentials). symbol = yfinance NSE style. stop/target may be null -> filled from ATR.",
+  "holdings": [
+    {"symbol": "RELIANCE.NS", "qty": 2, "avg_price": 1450.0, "entry_date": "2025-08-01", "stop": null, "target": null},
+    {"symbol": "INFY.NS",     "qty": 2, "avg_price": 1500.0, "entry_date": "2025-08-10", "stop": null, "target": null}
+  ]
+}
