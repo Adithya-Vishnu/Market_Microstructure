@@ -133,6 +133,49 @@ def _max_run(mask: np.ndarray) -> int:
     return mx
 
 
+def oos_bucket_stats(ds: pd.DataFrame, params: BarrierParams, n_folds: int = 5,
+                     init_frac: float = 0.40,
+                     model_factory: Callable = _default_model) -> dict:
+    """What STRONG / MODERATE / WEAK setups *actually* returned out-of-sample.
+
+    Within each embargoed walk-forward fold, setups are bucketed by the model's
+    score quantile (top 5% = STRONG, next 5% = MODERATE, rest = WEAK) and we
+    record the realized R and target-hit rate. These OOS numbers -- not the raw
+    model probability -- are what the daily scan uses for EV and the displayed
+    probability, so the dashboard can't be more confident than history was.
+    """
+    cols = [c for c in ds.columns if c not in ("label", "r", "date", "symbol")]
+    embargo = pd.Timedelta(days=int(params.max_holding * 1.6))
+    qs = np.linspace(init_frac, 1.0, n_folds + 1)
+    bounds = pd.to_datetime(pd.Series(ds["date"]).quantile(qs).values)
+    acc = {b: {"r": [], "label": []} for b in ("STRONG", "MODERATE", "WEAK")}
+    for k in range(n_folds):
+        tr = ds[ds["date"] < bounds[k] - embargo]
+        te = ds[(ds["date"] >= bounds[k]) & (ds["date"] < bounds[k + 1])]
+        if len(te) < 200 or tr["label"].nunique() < 2:
+            continue
+        spw = (tr["label"] == 0).sum() / max(1, (tr["label"] == 1).sum())
+        model = model_factory(spw)
+        model.fit(tr[cols], tr["label"])
+        p = model.predict_proba(te[cols])[:, 1]
+        q95, q90 = np.quantile(p, 0.95), np.quantile(p, 0.90)
+        bucket = np.where(p >= q95, "STRONG", np.where(p >= q90, "MODERATE", "WEAK"))
+        for b in acc:
+            m = bucket == b
+            acc[b]["r"].append(te["r"].to_numpy()[m])
+            acc[b]["label"].append(te["label"].to_numpy()[m])
+    out = {}
+    for b, v in acc.items():
+        r = np.concatenate(v["r"]) if v["r"] else np.array([])
+        lab = np.concatenate(v["label"]) if v["label"] else np.array([])
+        out[b] = {
+            "n": int(len(r)),
+            "p_target": float(lab.mean()) if len(lab) else float("nan"),
+            "e_r": float(r.mean()) if len(r) else float("nan"),
+        }
+    return out
+
+
 def _main():
     from equity.data import DEFAULT_UNIVERSE, load_universe
     params = BarrierParams(stop_mult=1.5, rr=3.0, max_holding=20)
